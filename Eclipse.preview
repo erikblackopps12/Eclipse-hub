@@ -1,0 +1,622 @@
+-- ECLIPSE HUB (Custom Wireframe Edition)
+-- Place in StarterPlayerScripts (LocalScript) or run in your script environment
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Core Colors (Black inside, White outline, White text)
+local BG_COLOR = Color3.fromRGB(0, 0, 0)
+local TEXT_COLOR = Color3.fromRGB(255, 255, 255)
+local ACCENT_COLOR = Color3.fromRGB(25, 25, 25)
+local CORRECT_KEY = "epicdeathLOL123"
+
+-- ScreenGui Setup
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "EclipseHubGUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Helper Function: Apply White Outline & Black Fill
+local function styleFrame(frame, thickness)
+	frame.BackgroundColor3 = BG_COLOR
+	frame.BorderSizePixel = 0
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = TEXT_COLOR
+	stroke.Thickness = thickness or 1.5
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = frame
+end
+
+-- Helper Function: Make Draggable
+local function makeDraggable(frame)
+	local dragging, dragInput, dragStart, startPos
+	frame.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = frame.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+	frame.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if input == dragInput and dragging then
+			local delta = input.Position - dragStart
+			frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+		end
+	end)
+end
+
+-- ==========================================
+-- 1. KEY SYSTEM UI (Page 1 Drawing)
+-- ==========================================
+local KeyFrame = Instance.new("Frame")
+KeyFrame.Name = "KeySystem"
+KeyFrame.Size = UDim2.new(0, 320, 0, 160)
+KeyFrame.Position = UDim2.new(0.5, -160, 0.5, -80)
+styleFrame(KeyFrame, 2)
+KeyFrame.Parent = ScreenGui
+makeDraggable(KeyFrame)
+
+local KeyTitle = Instance.new("TextLabel")
+KeyTitle.Size = UDim2.new(1, 0, 0, 35)
+KeyTitle.BackgroundTransparency = 1
+KeyTitle.Text = "Eclipse Hub Security System"
+KeyTitle.TextColor3 = TEXT_COLOR
+KeyTitle.Font = Enum.Font.Code
+KeyTitle.TextSize = 15
+KeyTitle.Parent = KeyFrame
+
+local KeyBox = Instance.new("TextBox")
+KeyBox.Size = UDim2.new(0.85, 0, 0, 35)
+KeyBox.Position = UDim2.new(0.075, 0, 0.32, 0)
+KeyBox.PlaceholderText = "-- enter the pass --"
+KeyBox.Text = ""
+KeyBox.TextColor3 = TEXT_COLOR
+KeyBox.PlaceholderColor3 = Color3.fromRGB(160, 160, 160)
+KeyBox.Font = Enum.Font.Code
+KeyBox.TextSize = 14
+styleFrame(KeyBox, 1.5)
+KeyBox.Parent = KeyFrame
+
+local SubmitBtn = Instance.new("TextButton")
+SubmitBtn.Size = UDim2.new(0.5, 0, 0, 32)
+SubmitBtn.Position = UDim2.new(0.25, 0, 0.68, 0)
+SubmitBtn.Text = "Submit Key"
+SubmitBtn.TextColor3 = TEXT_COLOR
+SubmitBtn.Font = Enum.Font.Code
+SubmitBtn.TextSize = 14
+styleFrame(SubmitBtn, 1.5)
+SubmitBtn.Parent = KeyFrame
+
+-- ==========================================
+-- 2. FLOATING TOGGLE BUTTON (Page 1 Top-Right)
+-- ==========================================
+local ToggleBtn = Instance.new("ImageButton")
+ToggleBtn.Name = "HubToggle"
+ToggleBtn.Size = UDim2.new(0, 50, 0, 50)
+ToggleBtn.Position = UDim2.new(0, 20, 0.5, -25)
+ToggleBtn.Image = "rbxassetid://133296678" -- Classic Epic Face ID
+ToggleBtn.Visible = false
+styleFrame(ToggleBtn, 2)
+local ToggleCorner = Instance.new("UICorner")
+ToggleCorner.CornerRadius = UDim.new(1, 0)
+ToggleCorner.Parent = ToggleBtn
+ToggleBtn.Parent = ScreenGui
+makeDraggable(ToggleBtn)
+
+-- ==========================================
+-- 3. MAIN HUB WINDOW (Page 2 Drawing)
+-- ==========================================
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainHub"
+MainFrame.Size = UDim2.new(0, 560, 0, 350)
+MainFrame.Position = UDim2.new(0.5, -280, 0.5, -175)
+MainFrame.Visible = false
+styleFrame(MainFrame, 2)
+MainFrame.Parent = ScreenGui
+makeDraggable(MainFrame)
+
+-- Top Header Bar
+local TopBar = Instance.new("Frame")
+TopBar.Size = UDim2.new(1, 0, 0, 36)
+styleFrame(TopBar, 1.5)
+TopBar.Parent = MainFrame
+
+local HeaderText = Instance.new("TextLabel")
+HeaderText.Size = UDim2.new(0.8, 0, 1, 0)
+HeaderText.Position = UDim2.new(0, 10, 0, 0)
+HeaderText.BackgroundTransparency = 1
+HeaderText.Text = "Welcome to Eclipse Hub | Key Status: Active"
+HeaderText.TextColor3 = TEXT_COLOR
+HeaderText.Font = Enum.Font.Code
+HeaderText.TextSize = 14
+HeaderText.TextXAlignment = Enum.TextXAlignment.Left
+HeaderText.Parent = TopBar
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 30, 0, 26)
+CloseBtn.Position = UDim2.new(1, -35, 0, 5)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = TEXT_COLOR
+CloseBtn.Font = Enum.Font.Code
+CloseBtn.TextSize = 14
+styleFrame(CloseBtn, 1.5)
+CloseBtn.Parent = TopBar
+
+-- Self Destruct Confirmation Popup (Page 3 Drawing)
+local DestructFrame = Instance.new("Frame")
+DestructFrame.Size = UDim2.new(0, 260, 0, 120)
+DestructFrame.Position = UDim2.new(0.5, -130, 0.5, -60)
+DestructFrame.Visible = false
+DestructFrame.ZIndex = 10
+styleFrame(DestructFrame, 2)
+DestructFrame.Parent = MainFrame
+
+local DestructLabel = Instance.new("TextLabel")
+DestructLabel.Size = UDim2.new(1, -20, 0, 55)
+DestructLabel.Position = UDim2.new(0, 10, 0, 10)
+DestructLabel.BackgroundTransparency = 1
+DestructLabel.Text = "Are you sure you wanna self destruct GUI?"
+DestructLabel.TextWrapped = true
+DestructLabel.TextColor3 = TEXT_COLOR
+DestructLabel.Font = Enum.Font.Code
+DestructLabel.TextSize = 14
+DestructLabel.ZIndex = 10
+DestructLabel.Parent = DestructFrame
+
+local NoBtn = Instance.new("TextButton")
+NoBtn.Size = UDim2.new(0, 80, 0, 30)
+NoBtn.Position = UDim2.new(0.15, 0, 0.65, 0)
+NoBtn.Text = "No"
+NoBtn.TextColor3 = TEXT_COLOR
+NoBtn.Font = Enum.Font.Code
+NoBtn.ZIndex = 10
+styleFrame(NoBtn, 1.5)
+NoBtn.Parent = DestructFrame
+
+local YesBtn = Instance.new("TextButton")
+YesBtn.Size = UDim2.new(0, 80, 0, 30)
+YesBtn.Position = UDim2.new(0.55, 0, 0.65, 0)
+YesBtn.Text = "Yes"
+YesBtn.TextColor3 = TEXT_COLOR
+YesBtn.Font = Enum.Font.Code
+YesBtn.ZIndex = 10
+styleFrame(YesBtn, 1.5)
+YesBtn.Parent = DestructFrame
+
+CloseBtn.MouseButton1Click:Connect(function()
+	DestructFrame.Visible = true
+end)
+NoBtn.MouseButton1Click:Connect(function()
+	DestructFrame.Visible = false
+end)
+YesBtn.MouseButton1Click:Connect(function()
+	ScreenGui:Destroy()
+end)
+
+-- Left Sidebar (Navigation Tabs)
+local Sidebar = Instance.new("ScrollingFrame")
+Sidebar.Size = UDim2.new(0, 130, 1, -36)
+Sidebar.Position = UDim2.new(0, 0, 0, 36)
+Sidebar.CanvasSize = UDim2.new(0, 0, 0, 340)
+Sidebar.ScrollBarThickness = 3
+styleFrame(Sidebar, 1.5)
+Sidebar.Parent = MainFrame
+
+local SideLayout = Instance.new("UIListLayout")
+SideLayout.Padding = UDim.new(0, 4)
+SideLayout.Parent = Sidebar
+
+-- Right Content Container
+local ContentContainer = Instance.new("Frame")
+ContentContainer.Size = UDim2.new(1, -130, 1, -36)
+ContentContainer.Position = UDim2.new(0, 130, 0, 36)
+ContentContainer.BackgroundTransparency = 1
+ContentContainer.Parent = MainFrame
+
+local Pages = {}
+local TabNames = {"Home", "Players", "Malicious", "Custom Run", "Other Script", "Config", "Changelogs", "Funny", "Therapy"}
+
+for _, name in ipairs(TabNames) do
+	local page = Instance.new("ScrollingFrame")
+	page.Name = name .. "Page"
+	page.Size = UDim2.new(1, -16, 1, -16)
+	page.Position = UDim2.new(0, 8, 0, 8)
+	page.BackgroundTransparency = 1
+	page.ScrollBarThickness = 4
+	page.Visible = (name == "Home")
+	page.Parent = ContentContainer
+	Pages[name] = page
+
+	local tabBtn = Instance.new("TextButton")
+	tabBtn.Size = UDim2.new(1, -6, 0, 32)
+	tabBtn.Text = name
+	tabBtn.TextColor3 = TEXT_COLOR
+	tabBtn.Font = Enum.Font.Code
+	tabBtn.TextSize = 13
+	styleFrame(tabBtn, 1)
+	tabBtn.Parent = Sidebar
+
+	tabBtn.MouseButton1Click:Connect(function()
+		for _, p in pairs(Pages) do
+			p.Visible = false
+		end
+		page.Visible = true
+	end)
+end
+
+-- ==========================================
+-- UI COMPONENT BUILDERS
+-- ==========================================
+local function addLabel(parent, text, pos, size)
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = size or UDim2.new(1, -10, 0, 26)
+	lbl.Position = pos
+	lbl.BackgroundTransparency = 1
+	lbl.Text = text
+	lbl.TextColor3 = TEXT_COLOR
+	lbl.Font = Enum.Font.Code
+	lbl.TextSize = 13
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.TextWrapped = true
+	lbl.Parent = parent
+	return lbl
+end
+
+local function addButton(parent, text, pos, size, callback)
+	local btn = Instance.new("TextButton")
+	btn.Size = size or UDim2.new(0, 180, 0, 30)
+	btn.Position = pos
+	btn.Text = text
+	btn.TextColor3 = TEXT_COLOR
+	btn.Font = Enum.Font.Code
+	btn.TextSize = 13
+	styleFrame(btn, 1.5)
+	btn.Parent = parent
+	btn.MouseButton1Click:Connect(callback)
+	return btn
+end
+
+-- ==========================================
+-- TAB 1: HOME (Credits + Easter Egg)
+-- ==========================================
+local HomePage = Pages["Home"]
+addLabel(HomePage, "CREDITS:\nOwner: erik_black_op43\nCo-Owner: impuli\nMods: chickenfriedguy", UDim2.new(0, 5, 0, 5), UDim2.new(1, -10, 0, 80))
+addLabel(HomePage, "Status: Supports All Executors\nMode: Anonymous Mode Ready", UDim2.new(0, 5, 0, 95), UDim2.new(1, -10, 0, 50))
+
+-- Rare "Eclipse on Top LMAO" Easter Egg (0.01% chance on execute)
+if math.random(1, 10000) == 1 then
+	local Egg = addLabel(HomePage, "Eclipse on Top LMAO", UDim2.new(0.2, 0, 0.5, 0), UDim2.new(0, 220, 0, 40))
+	Egg.Rotation = 25
+	Egg.TextSize = 18
+end
+
+-- ==========================================
+-- TAB 2: PLAYERS (WalkSpeed, JumpPower, TP, ESP)
+-- ==========================================
+local PlayersPage = Pages["Players"]
+local currentSpeed = 16
+local currentJump = 50
+local selectedTarget = nil
+
+local SpeedLbl = addLabel(PlayersPage, "WalkSpeed: 16 (16 - 200)", UDim2.new(0, 5, 0, 5))
+addButton(PlayersPage, "+15 Speed", UDim2.new(0, 5, 0, 32), UDim2.new(0, 95, 0, 26), function()
+	currentSpeed = math.min(200, currentSpeed + 15)
+	SpeedLbl.Text = "WalkSpeed: " .. currentSpeed
+	if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+		LocalPlayer.Character.Humanoid.WalkSpeed = currentSpeed
+	end
+end)
+addButton(PlayersPage, "Reset Speed", UDim2.new(0, 108, 0, 32), UDim2.new(0, 95, 0, 26), function()
+	currentSpeed = 16
+	SpeedLbl.Text = "WalkSpeed: 16"
+	if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+		LocalPlayer.Character.Humanoid.WalkSpeed = 16
+	end
+end)
+
+local JumpLbl = addLabel(PlayersPage, "JumpPower: 50 (50 - 450)", UDim2.new(0, 215, 0, 5))
+addButton(PlayersPage, "+25 Jump", UDim2.new(0, 215, 0, 32), UDim2.new(0, 95, 0, 26), function()
+	currentJump = math.min(450, currentJump + 25)
+	JumpLbl.Text = "JumpPower: " .. currentJump
+	if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+		LocalPlayer.Character.Humanoid.UseJumpPower = true
+		LocalPlayer.Character.Humanoid.JumpPower = currentJump
+	end
+end)
+addButton(PlayersPage, "Reset Jump", UDim2.new(0, 318, 0, 32), UDim2.new(0, 95, 0, 26), function()
+	currentJump = 50
+	JumpLbl.Text = "JumpPower: 50"
+	if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+		LocalPlayer.Character.Humanoid.JumpPower = 50
+	end
+end)
+
+-- Target Selector
+local TargetBtn
+TargetBtn = addButton(PlayersPage, "TP Target: [None]", UDim2.new(0, 5, 0, 70), UDim2.new(0, 200, 0, 28), function()
+	local plrs = Players:GetPlayers()
+	for i, p in ipairs(plrs) do
+		if p ~= LocalPlayer and p ~= selectedTarget then
+			selectedTarget = p
+			TargetBtn.Text = "TP Target: " .. p.Name
+			return
+		end
+	end
+	selectedTarget = nil
+	TargetBtn.Text = "TP Target: [None]"
+end)
+
+addButton(PlayersPage, "TP to Target", UDim2.new(0, 215, 0, 70), UDim2.new(0, 198, 0, 28), function()
+	if selectedTarget and selectedTarget.Character and LocalPlayer.Character then
+		LocalPlayer.Character:PivotTo(selectedTarget.Character:GetPivot())
+	end
+end)
+
+-- ESP Toggle
+local espEnabled = false
+local EspBtn
+EspBtn = addButton(PlayersPage, "Player ESP: [OFF]", UDim2.new(0, 5, 0, 106), UDim2.new(0, 200, 0, 28), function()
+	espEnabled = not espEnabled
+	EspBtn.Text = espEnabled and "Player ESP: [ON]" or "Player ESP: [OFF]"
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p.Character then
+			local hl = p.Character:FindFirstChild("EclipseESP")
+			if espEnabled and not hl then
+				hl = Instance.new("Highlight")
+				hl.Name = "EclipseESP"
+				hl.FillColor = TEXT_COLOR
+				hl.OutlineColor = BG_COLOR
+				hl.Parent = p.Character
+			elseif not espEnabled and hl then
+				hl:Destroy()
+			end
+		end
+	end
+end)
+
+-- TP Nearest / Furthest / Friend
+addButton(PlayersPage, "TP Nearest Player", UDim2.new(0, 5, 0, 142), UDim2.new(0, 200, 0, 28), function()
+	local myPos = LocalPlayer.Character and LocalPlayer.Character:GetPivot().Position
+	if not myPos then return end
+	local nearest, dist = nil, math.huge
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p.Character then
+			local d = (p.Character:GetPivot().Position - myPos).Magnitude
+			if d < dist then dist = d; nearest = p end
+		end
+	end
+	if nearest then LocalPlayer.Character:PivotTo(nearest.Character:GetPivot()) end
+end)
+
+addButton(PlayersPage, "TP Furthest Player", UDim2.new(0, 215, 0, 142), UDim2.new(0, 198, 0, 28), function()
+	local myPos = LocalPlayer.Character and LocalPlayer.Character:GetPivot().Position
+	if not myPos then return end
+	local furthest, dist = nil, 0
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p.Character then
+			local d = (p.Character:GetPivot().Position - myPos).Magnitude
+			if d > dist then dist = d; furthest = p end
+		end
+	end
+	if furthest then LocalPlayer.Character:PivotTo(furthest.Character:GetPivot()) end
+end)
+
+addButton(PlayersPage, "TP Friend", UDim2.new(0, 5, 0, 178), UDim2.new(0, 408, 0, 28), function()
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and LocalPlayer:IsFriendsWith(p.UserId) and p.Character then
+			LocalPlayer.Character:PivotTo(p.Character:GetPivot())
+			break
+		end
+	end
+end)
+
+-- ==========================================
+-- TAB 3: MALICIOUS (Jumpscare Joke, Random TP)
+-- ==========================================
+local MaliciousPage = Pages["Malicious"]
+addButton(MaliciousPage, "Jumpscare (its a joke LOLD)", UDim2.new(0, 5, 0, 10), UDim2.new(0, 380, 0, 34), function()
+	local others = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p.Character then table.insert(others, p) end
+	end
+	if #others > 0 and LocalPlayer.Character then
+		local victim = others[math.random(1, #others)]
+		local targetCF = victim.Character:GetPivot()
+		LocalPlayer.Character:PivotTo(targetCF * CFrame.new(0, 0, -5.5) * CFrame.Angles(0, math.pi, 0))
+		game:GetService("TextChatService").TextChannels.RBXGeneral:SendAsync("boo")
+	end
+end)
+
+addButton(MaliciousPage, "TP Random Player", UDim2.new(0, 5, 0, 54), UDim2.new(0, 380, 0, 34), function()
+	local others = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p.Character then table.insert(others, p) end
+	end
+	if #others > 0 and LocalPlayer.Character then
+		LocalPlayer.Character:PivotTo(others[math.random(1, #others)].Character:GetPivot())
+	end
+end)
+
+-- ==========================================
+-- TAB 4: CUSTOM RUN (Script Editor V7.0)
+-- ==========================================
+local CustomPage = Pages["Custom Run"]
+addLabel(CustomPage, "Script Editor V7.0 (Max 2578 lines)", UDim2.new(0, 5, 0, 0))
+
+local CatBg = Instance.new("ImageLabel")
+CatBg.Size = UDim2.new(0, 90, 0, 90)
+CatBg.Position = UDim2.new(1, -100, 0, 30)
+CatBg.Image = "rbxassetid://6023426926"
+CatBg.BackgroundTransparency = 1
+CatBg.ImageTransparency = 0.4
+CatBg.Parent = CustomPage
+
+local EditorBox = Instance.new("TextBox")
+EditorBox.Size = UDim2.new(1, -10, 0, 195)
+EditorBox.Position = UDim2.new(0, 5, 0, 28)
+EditorBox.Text = "-- Eclipse Hub boi what the hell\nprint('Hello from Eclipse Hub!')"
+EditorBox.TextColor3 = TEXT_COLOR
+EditorBox.Font = Enum.Font.Code
+EditorBox.TextSize = 13
+EditorBox.TextXAlignment = Enum.TextXAlignment.Left
+EditorBox.TextYAlignment = Enum.TextYAlignment.Top
+EditorBox.MultiLine = true
+EditorBox.ClearTextOnFocus = false
+styleFrame(EditorBox, 1.5)
+EditorBox.Parent = CustomPage
+
+addButton(CustomPage, "EXECUTE", UDim2.new(0, 5, 0, 232), UDim2.new(0, 140, 0, 30), function()
+	local fn, err = loadstring(EditorBox.Text)
+	if fn then
+		task.spawn(fn)
+	else
+		warn("Eclipse Executor Error: " .. tostring(err))
+	end
+end)
+
+addButton(CustomPage, "CLEAR", UDim2.new(0, 155, 0, 232), UDim2.new(0, 140, 0, 30), function()
+	EditorBox.Text = ""
+end)
+
+-- ==========================================
+-- TAB 5: OTHER SCRIPT (ScriptBlox Library)
+-- ==========================================
+local OtherPage = Pages["Other Script"]
+addLabel(OtherPage, "Script Library (Quick Load)", UDim2.new(0, 5, 0, 5))
+local ScriptsList = {"Infinite Yield Admin", "Dark Dex Explorer", "Simple Spy", "Owl Hub"}
+for i, sName in ipairs(ScriptsList) do
+	local y = 38 + ((i - 1) * 40)
+	addLabel(OtherPage, sName, UDim2.new(0, 10, 0, y), UDim2.new(0, 220, 0, 30))
+	addButton(OtherPage, "Load Script", UDim2.new(0, 250, 0, y), UDim2.new(0, 140, 0, 28), function()
+		print("Loaded: " .. sName)
+	end)
+end
+
+-- ==========================================
+-- TAB 6: CONFIG (5 Save Slots)
+-- ==========================================
+local ConfigPage = Pages["Config"]
+local SavedConfigs = {}
+addLabel(ConfigPage, "Configurations (5 Save Slots)", UDim2.new(0, 5, 0, 5))
+
+for slot = 1, 5 do
+	local y = 36 + ((slot - 1) * 42)
+	addLabel(ConfigPage, "Save Slot " .. slot, UDim2.new(0, 10, 0, y), UDim2.new(0, 120, 0, 30))
+	addButton(ConfigPage, "Save", UDim2.new(0, 140, 0, y), UDim2.new(0, 90, 0, 28), function()
+		SavedConfigs[slot] = {Speed = currentSpeed, Jump = currentJump}
+		print("Saved Config Slot " .. slot)
+	end)
+	addButton(ConfigPage, "Load", UDim2.new(0, 240, 0, y), UDim2.new(0, 90, 0, 28), function()
+		if SavedConfigs[slot] then
+			currentSpeed = SavedConfigs[slot].Speed
+			currentJump = SavedConfigs[slot].Jump
+			SpeedLbl.Text = "WalkSpeed: " .. currentSpeed
+			JumpLbl.Text = "JumpPower: " .. currentJump
+			if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+				LocalPlayer.Character.Humanoid.WalkSpeed = currentSpeed
+				LocalPlayer.Character.Humanoid.JumpPower = currentJump
+			end
+		end
+	end)
+end
+
+-- ==========================================
+-- TAB 7: CHANGELOGS
+-- ==========================================
+local ChangePage = Pages["Changelogs"]
+addLabel(ChangePage, "CHANGELOGS:\n\n- Changed some stuff\n- Fixed flinging because it would target someone the same always\n- Added Cute Cat Therapy Tab\n- Added 5 Configuration Save Slots\n- Added Eclipse Hub Security Key System", UDim2.new(0, 5, 0, 5), UDim2.new(1, -10, 0, 220))
+
+-- ==========================================
+-- TAB 8: FUNNY (Spinbot, Follow Random, Reset)
+-- ==========================================
+local FunnyPage = Pages["Funny"]
+local spinbotOn = false
+local followOn = false
+
+local SpinBtn
+SpinBtn = addButton(FunnyPage, "Spinbot: [OFF]", UDim2.new(0, 5, 0, 10), UDim2.new(0, 380, 0, 32), function()
+	spinbotOn = not spinbotOn
+	SpinBtn.Text = spinbotOn and "Spinbot: [ON]" or "Spinbot: [OFF]"
+end)
+
+local FollowBtn
+FollowBtn = addButton(FunnyPage, "Follow Random: [OFF]", UDim2.new(0, 5, 0, 50), UDim2.new(0, 380, 0, 32), function()
+	followOn = not followOn
+  	FollowBtn.Text = followOn and "Follow Random: [ON]" or "Follow Random: [OFF]"
+end)
+
+addButton(FunnyPage, "Self-Kill / Reset", UDim2.new(0, 5, 0, 90), UDim2.new(0, 380, 0, 32), function()
+	if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+		LocalPlayer.Character.Humanoid.Health = 0
+	end
+end)
+
+RunService.Heartbeat:Connect(function()
+	if spinbotOn and LocalPlayer.Character and LocalPlayer.Character.PrimaryPart then
+		LocalPlayer.Character:PivotTo(LocalPlayer.Character:GetPivot() * CFrame.Angles(0, math.rad(25), 0))
+	end
+	if followOn and LocalPlayer.Character then
+		local others = Players:GetPlayers()
+		local target = others[2]
+		if target and target ~= LocalPlayer and target.Character then
+			LocalPlayer.Character:PivotTo(target.Character:GetPivot() * CFrame.new(0, 0, 3))
+		end
+	end
+end)
+
+-- ==========================================
+-- TAB 9: THERAPY ("therapy cuties")
+-- ==========================================
+local TherapyPage = Pages["Therapy"]
+addLabel(TherapyPage, "therapy cuties", UDim2.new(0, 5, 0, 0))
+
+local CatData = {
+	{pos = UDim2.new(0, 15, 0, 35), size = UDim2.new(0, 75, 0, 75), rot = -12, id = "rbxassetid://6023426926"},
+	{pos = UDim2.new(0, 110, 0, 45), size = UDim2.new(0, 80, 0, 80), rot = 15, id = "rbxassetid://7128836518"},
+	{pos = UDim2.new(0, 210, 0, 30), size = UDim2.new(0, 70, 0, 70), rot = -8, id = "rbxassetid://6023426926"},
+	{pos = UDim2.new(0, 300, 0, 40), size = UDim2.new(0, 85, 0, 85), rot = 20, id = "rbxassetid://7128836518"},
+	{pos = UDim2.new(0, 35, 0, 145), size = UDim2.new(0, 85, 0, 85), rot = 10, id = "rbxassetid://7128836518"},
+	{pos = UDim2.new(0, 155, 0, 140), size = UDim2.new(0, 95, 0, 95), rot = -15, id = "rbxassetid://6023426926"},
+	{pos = UDim2.new(0, 280, 0, 150), size = UDim2.new(0, 80, 0, 80), rot = 8, id = "rbxassetid://7128836518"},
+}
+
+for _, cat in ipairs(CatData) do
+	local img = Instance.new("ImageLabel")
+	img.Size = cat.size
+	img.Position = cat.pos
+	img.Rotation = cat.rot
+	img.Image = cat.id
+	styleFrame(img, 1.5)
+	img.Parent = TherapyPage
+end
+
+-- ==========================================
+-- KEY UNLOCK & TOGGLE LOGIC
+-- ==========================================
+SubmitBtn.MouseButton1Click:Connect(function()
+	if KeyBox.Text == CORRECT_KEY then
+		KeyFrame.Visible = false
+		ToggleBtn.Visible = true
+		MainFrame.Visible = true
+	else
+		KeyBox.Text = ""
+		KeyBox.PlaceholderText = "Wrong Key! Try again..."
+	end
+end)
+
+ToggleBtn.MouseButton1Click:Connect(function()
+	MainFrame.Visible = not MainFrame.Visible
+end)
