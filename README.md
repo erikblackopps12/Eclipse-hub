@@ -1,1 +1,2 @@
-# Eclipse-hub
+the script is still on early development but you guys can test out the script on roblox its universal
+expect new changes soon...
